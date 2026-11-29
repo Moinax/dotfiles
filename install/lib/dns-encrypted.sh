@@ -67,7 +67,15 @@ encrypted_dns_dispatcher_body() {
 #
 # The link keeps its DHCP servers and its search domain, so local names still
 # resolve through the router; it just stops being the default route.
-[ "$2" = "up" ] || exit 0
+#
+# Not only `up`: NetworkManager re-pushes a link's DNS, default-route flag set
+# again, whenever its DHCP lease changes. Measured on a dual-stack network: the
+# DHCPv6 lease lands seconds after `up`, NM makes the link the IPv6 default and
+# DNS went back to the router with nothing visibly wrong.
+case "$2" in
+    up|dhcp4-change|dhcp6-change|reapply) ;;
+    *) exit 0 ;;
+esac
 
 # A link that routes `~.` is claiming every name on purpose — that is what
 # tailscaled sets when an exit node or a tailnet-wide resolver is meant to handle

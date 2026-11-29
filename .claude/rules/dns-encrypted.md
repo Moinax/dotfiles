@@ -71,6 +71,14 @@ the single point of failure.
   the reload as having done nothing and sends you back to `restart`. Read the whole
   `Global` block.
 
+**The dispatcher fires on `up` *and* on lease changes.** NM re-pushes a link's
+DNS with `default-route` set again whenever its DHCP lease changes, not just when
+the link comes up. Measured on the laptop's dual-stack Wi-Fi: `up` cleared the
+flag, the DHCPv6 lease landed five seconds later, NM made the link the IPv6
+default, and every lookup went back to the router for hours. Hence
+`dhcp4-change`, `dhcp6-change` and `reapply`. An IPv6 network with RDNSS but no
+DHCPv6 raises no per-link event, so it can still slip past.
+
 **Any NetworkManager DNS reload undoes the flag.** `nmcli general reload dns-rc`
 (and so an NM restart) re-pushes every link to resolved with `default-route` set
 again, and the dispatcher does not run, since no link came *up*. Lookups then go
