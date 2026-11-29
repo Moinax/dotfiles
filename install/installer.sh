@@ -38,6 +38,7 @@ source "$SCRIPT_DIR/lib/common.sh"
 source "$SCRIPT_DIR/lib/hyprvoice.sh"
 source "$SCRIPT_DIR/lib/dns-encrypted.sh"
 source "$SCRIPT_DIR/lib/resolv-conf.sh"
+source "$SCRIPT_DIR/lib/t3code-firewall.sh"
 source "$SCRIPT_DIR/lib/regional-formats.sh"
 source "$SCRIPT_DIR/lib/login-wallpaper.sh"
 source "$SCRIPT_DIR/lib/hyprlock-pam.sh"
@@ -1734,6 +1735,16 @@ setup_resolv_conf() {
     apply_resolv_conf || return 0
 }
 
+# The installer's framing over install/lib/t3code-firewall.sh (`dots update`'s is
+# reconcile_t3code_firewall in tools/sync-machine.sh). Gated on development, the
+# group that carries t3fork's build toolchain, i.e. what installs T3 Code.
+setup_t3code_firewall() {
+    group_selected development || return 0
+    t3code_firewall_supported || return 0
+    print_header "T3 Code Firewall"
+    apply_t3code_firewall || return 0
+}
+
 # The installer's framing over install/lib/regional-formats.sh (`dots update`'s is
 # reconcile_regional_formats in tools/sync-machine.sh). Not gated on the install
 # purpose: a headless box formats timestamps in logs and `ls -l` too, and the lib
@@ -2049,6 +2060,7 @@ main() {
     setup_biometric
     setup_encrypted_dns
     setup_resolv_conf
+    setup_t3code_firewall
     setup_regional_formats
     setup_zram_tuning
     setup_nvidia_vram_suspend

@@ -29,6 +29,7 @@ source "$DOTFILES_DIR/install/lib/common.sh"
 source "$DOTFILES_DIR/install/lib/detect.sh"
 source "$DOTFILES_DIR/install/lib/dns-encrypted.sh"
 source "$DOTFILES_DIR/install/lib/resolv-conf.sh"
+source "$DOTFILES_DIR/install/lib/t3code-firewall.sh"
 source "$DOTFILES_DIR/install/lib/local-packages.sh"
 source "$DOTFILES_DIR/install/lib/hyprlock-pam.sh"
 source "$DOTFILES_DIR/install/lib/login-wallpaper.sh"
@@ -737,6 +738,22 @@ reconcile_resolv_conf() {
     apply_resolv_conf || return 0
 }
 
+# ── T3 Code firewall ────────────────────────────────────────────────────────
+
+# T3 Code's port on tailscale0 — see install/lib/t3code-firewall.sh, which both
+# this and `dots setup` call. The trigger is ufw's rule file, never CHANGED_FILES.
+reconcile_t3code_firewall() {
+    group_enabled "$GROUPS_DIR/development.yaml" || return 0
+    t3code_firewall_needs_setup || return 0
+    if [ ! -t 0 ]; then
+        print_info "Not a terminal — skipping the T3 Code firewall rule"
+        return 0
+    fi
+    print_header "T3 Code Firewall"
+    print_info "T3 Code's port is closed on tailscale0 — opening it (needs sudo)"
+    apply_t3code_firewall || return 0
+}
+
 # ── Regional formats ────────────────────────────────────────────────────────
 
 # Belgian date, currency, measurement and paper formats on an English machine —
@@ -1274,6 +1291,7 @@ do_sync() {
     reconcile_hyprlock_pam
     reconcile_encrypted_dns
     reconcile_resolv_conf
+    reconcile_t3code_firewall
     reconcile_regional_formats
     reconcile_zram_tuning
     reconcile_nvidia_vram_suspend

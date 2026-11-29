@@ -16,7 +16,7 @@ Phases: system update (`cachy-update`) → patched packages (`install/lib/local-
 → package delta → declared services → `chezmoi apply` → tool refresh
 (`tools/manage-updates.sh`, still reachable alone as `dots update tools`) →
 `run_post_apply` → login wallpaper → hyprlock PAM stack → encrypted DNS → resolv.conf link
-(`install/lib/resolv-conf.sh`) → regional formats → reclaim
+(`install/lib/resolv-conf.sh`) → T3 Code firewall (`install/lib/t3code-firewall.sh`) → regional formats → reclaim
 tuning → NVIDIA suspend VRAM path → prune old Codex releases → re-stamp the
 profile → report fork drift →
 report a waiting backup.
