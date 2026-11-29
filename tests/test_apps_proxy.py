@@ -148,6 +148,10 @@ class PublicProxyTests(unittest.TestCase):
         config = config.replace('tls {\n\t\tdns cloudflare {env.CLOUDFLARE_API_TOKEN}\n\t\tresolvers 1.1.1.1 1.0.0.1\n\t}', 'tls internal')
         for app in ('halloween', 'rubixcube'):
             config = config.replace(f'/opt/personal-apps/{app}/current/dist', str(cls.path / 'dist'))
+        for name in ('index.html', 'privacy.html', '404.html'):
+            (cls.path / 'info' / name).parent.mkdir(exist_ok=True)
+            (cls.path / 'info' / name).write_text(name)
+        config = config.replace('/opt/personal-apps/finance-info/current/dist', str(cls.path / 'info'))
         (cls.path / 'Caddyfile').write_text(config)
         env = {**os.environ, 'XDG_DATA_HOME': str(cls.path), 'XDG_CONFIG_HOME': str(cls.path)}
         cls.log = (cls.path / 'caddy.log').open('w')
@@ -187,6 +191,13 @@ class PublicProxyTests(unittest.TestCase):
         self.assertEqual(self.get('/')[1]['cache-control'], 'no-cache')
         self.assertEqual(self.get('/card-front.jpg')[1]['cache-control'], 'no-cache')
         self.assertEqual(self.get('/assets/index-abc123.js')[1]['cache-control'], 'public, max-age=31536000, immutable')
+
+    def test_finance_info_serves_clean_urls_with_its_policy(self):
+        status, headers = self.get('/privacy', 'finance-info.moinax.com')
+        self.assertEqual(status, '200')
+        self.assertIn("default-src 'none'", headers['content-security-policy'])
+        self.assertEqual(headers['referrer-policy'], 'no-referrer')
+        self.assertEqual(self.get('/missing', 'finance-info.moinax.com')[0], '404')
 
     def test_web_manifest_has_its_media_type(self):
         for host in ('ibilaw.moinax.com', 'rubixcube.moinax.com'):

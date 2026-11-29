@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Host private Finance/Daylight and the public sites (Twitch Grid, Rubik's cube, Ibilaw). No destructive host command."""
+"""Host private Finance/Daylight and the public sites (Twitch Grid, Rubik's cube, Ibilaw, Finance info). No destructive host command."""
 import argparse
 import hashlib
 import io
@@ -22,7 +22,7 @@ NAME = 'apps-host'
 ROOT = '/opt/personal-apps'
 APPS = ('finance', 'daylight')
 # Static apps have no service or user: the public proxy serves their dist.
-STATIC_APPS = ('rubixcube', 'halloween')
+STATIC_APPS = ('rubixcube', 'halloween', 'finance-info')
 DEPLOY_APPS = (*APPS, 'twitch-grid', *STATIC_APPS)
 SSH = ['ssh', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=accept-new', '-o', 'ConnectTimeout=10']
 BACKUPS = Path.home() / 'Backups' / NAME
@@ -243,13 +243,15 @@ def firewall():
 
 
 def source_dir(app):
+    if app == 'finance-info':
+        return Path.home() / 'Projects/labs/finance/site'
     return Path.home() / 'Projects/labs' / app
 
 
 PUBLIC_FILES = ('public.sh', 'PublicCaddyfile', 'twitch-grid.service', 'apps-public-proxy.service')
 # Paths checked on the host before ingress and DNS change for each public domain.
 PUBLIC_SITES = {'twitch.moinax.com': ('/', '/config.json', '/healthz'), 'rubixcube.moinax.com': ('/',),
-                'ibilaw.moinax.com': ('/',)}
+                'ibilaw.moinax.com': ('/',), 'finance-info.moinax.com': ('/', '/privacy', '/terms')}
 
 
 def prepare_public():
@@ -353,11 +355,12 @@ def activate_public():
 
 def package(app):
     source = source_dir(app)
-    command = ['pnpm', 'run', 'build']
-    if app in STATIC_APPS:
-        # Applies rubixcube's patched cubejs dependency; the build fails on lockfile drift.
-        run(['pnpm', 'install', '--frozen-lockfile'], cwd=source)
-    run(command, cwd=source)
+    # finance-info is hand-written HTML with no build: its directory is the dist.
+    if app != 'finance-info':
+        if app in STATIC_APPS:
+            # Applies rubixcube's patched cubejs dependency; the build fails on lockfile drift.
+            run(['pnpm', 'install', '--frozen-lockfile'], cwd=source)
+        run(['pnpm', 'run', 'build'], cwd=source)
     archive = SCRATCH / f'{app}.tar.gz'
     # An explicit runtime allowlist includes working-tree fixes without credentials or local data.
     names = ['package.json', 'dist', 'server']
@@ -368,13 +371,19 @@ def package(app):
         names = ['package.json', 'pnpm-lock.yaml', 'dist', 'api', 'production.cjs']
     elif app in STATIC_APPS:
         names = ['package.json', 'pnpm-lock.yaml', 'dist']
+    paths = {'dist': source} if app == 'finance-info' else {name: source / name for name in names}
+
+    def keep(info):
+        # The whole site directory is published, so editor and tool dotfiles must stay out.
+        hidden = app == 'finance-info' and any(part.startswith('.') for part in Path(info.name).parts)
+        return None if hidden or info.name.endswith('.test.ts') else info
     manifest = {'app': app, 'git_head': output(['git', '-C', source, 'rev-parse', 'HEAD']),
-                'dirty': bool(output(['git', '-C', source, 'status', '--porcelain'])),
+                # Scoped to the source: finance-info's site/ is one directory of a larger repo.
+                'dirty': bool(output(['git', '-C', source, 'status', '--porcelain', '--', '.'])),
                 'created_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}
     with tarfile.open(archive, 'w:gz') as tar:
-        for name in names:
-            tar.add(source / name, arcname=name,
-                    filter=lambda info: None if info.name.endswith('.test.ts') else info)
+        for name, path in paths.items():
+            tar.add(path, arcname=name, filter=keep)
         data = json.dumps(manifest, indent=2).encode()
         info = tarfile.TarInfo('release-manifest.json')
         info.size = len(data)

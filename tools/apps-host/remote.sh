@@ -133,8 +133,9 @@ PY
 
 deploy() {
     local app=$1 release=$2 dir old port origin owner code health_path=/ static=false
-    [[ $app == finance || $app == daylight || $app == twitch-grid || $app == rubixcube || $app == halloween ]]
-    [[ $app != rubixcube && $app != halloween ]] || static=true
+    local static_apps='rubixcube|halloween|finance-info'
+    [[ $app =~ ^(finance|daylight|twitch-grid|$static_apps)$ ]]
+    [[ ! $app =~ ^($static_apps)$ ]] || static=true
     [[ $release =~ ^[0-9a-f]{16}$ ]]
     dir="$ROOT/$app/releases/$release"
     [[ -f "$dir/source.tar.gz" ]]

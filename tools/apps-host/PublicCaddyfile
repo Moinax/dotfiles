@@ -84,7 +84,31 @@ https://ibilaw.moinax.com {
 	file_server
 }
 
-http://twitch.moinax.com, http://rubixcube.moinax.com, http://ibilaw.moinax.com {
+https://finance-info.moinax.com {
+	bind {$APPS_PUBLIC_IPV4}
+	tls {
+		dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+		resolvers 1.1.1.1 1.0.0.1
+	}
+	# Hand-written pages that load only their own styles, fonts and logo. no-cache keeps a
+	# policy revision visible on the next visit.
+	header {
+		Referrer-Policy no-referrer
+		X-Content-Type-Options nosniff
+		Content-Security-Policy "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+		Cache-Control no-cache
+	}
+	root * /opt/personal-apps/finance-info/current/dist
+	# Pages are linked without their extension: /privacy, /terms.
+	try_files {path} {path}.html
+	file_server
+	handle_errors 404 {
+		rewrite * /404.html
+		file_server
+	}
+}
+
+http://twitch.moinax.com, http://rubixcube.moinax.com, http://ibilaw.moinax.com, http://finance-info.moinax.com {
 	bind {$APPS_PUBLIC_IPV4}
 	redir https://{host}{uri} 308
 }

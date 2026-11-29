@@ -1,5 +1,5 @@
 ---
-description: Persistent private Finance/Daylight and public Twitch Grid, Rubik's cube and Ibilaw hosting, separate from T3.
+description: Persistent private Finance/Daylight and public Twitch Grid, Rubik's cube, Ibilaw and Finance info hosting, separate from T3.
 paths:
   - tools/apps-host.py
   - tools/apps-host/**
@@ -30,9 +30,14 @@ paths:
   way: static, `STATIC_APPS` in `apps-host.py`, deployed with
   `dots hosting deploy halloween`. It sends `X-Robots-Tag: noindex`; only its
   hashed `/assets/` are cached, so a redeploy shows up on the next visit.
-- Public Finance information stays on `finance-info.moinax.com` through Vercel.
-  Update provider policy links before making `finance.moinax.com` private. Never
-  change the Cloudflare wildcard or proxy the private A records through Cloudflare.
+- Public Finance information is on `finance-info.moinax.com`, the third static
+  app: `site/` of the Finance repo, hand-written HTML with no build, archived as
+  its `dist` and deployed with `dots hosting deploy finance-info`. Enable Banking
+  links its privacy and terms pages, so they must stay public; its privacy policy
+  describes this hosting, so revise it with any hosting change. The old Vercel
+  project `moinax-projects/finance` no longer serves it; `finance-info-dns-rollback.json`
+  holds its old CNAME. Never change the Cloudflare wildcard or proxy the private A
+  records through Cloudflare.
 - Close the DigitalOcean public firewall only after a new tailnet SSH connection
   succeeds. Keep the public web exception when reconciling the baseline firewall.
   Do not enable Funnel.
