@@ -48,6 +48,7 @@ descriptions:
   cmake: Cross-platform build system generator
   cpio: Archive copy utility
   base-devel: Base development tools
+  rust: Rust compiler and cargo — t3code's desktop build compiles its native helper
   just: Command runner (like make, simpler)
   nix: Nix package manager — only socle's direnv shell and its Bazel graph use it
   bazelisk: Bazel launcher that honours a repo's .bazelversion
@@ -303,6 +304,7 @@ packages:
     - cmake
     - cpio
     - base-devel
+    - rust  # explicit: as a mere makedepend it went with an orphan sweep (2026-11-11)
     - cargo-sweep  # weekly cargo-sweep.timer trims stale target/ artifacts
 
     # Script linters (pre-commit hook in this repo)
