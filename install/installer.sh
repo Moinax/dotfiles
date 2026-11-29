@@ -37,6 +37,7 @@ source "$SCRIPT_DIR/lib/detect.sh"
 source "$SCRIPT_DIR/lib/common.sh"
 source "$SCRIPT_DIR/lib/hyprvoice.sh"
 source "$SCRIPT_DIR/lib/dns-encrypted.sh"
+source "$SCRIPT_DIR/lib/resolv-conf.sh"
 source "$SCRIPT_DIR/lib/regional-formats.sh"
 source "$SCRIPT_DIR/lib/login-wallpaper.sh"
 source "$SCRIPT_DIR/lib/hyprlock-pam.sh"
@@ -1724,6 +1725,15 @@ setup_encrypted_dns() {
     apply_encrypted_dns || return 0
 }
 
+# The installer's framing over install/lib/resolv-conf.sh (`dots update`'s is
+# reconcile_resolv_conf in tools/sync-machine.sh). Not gated, for the reason
+# setup_encrypted_dns gives: the lib skips itself where systemd-resolved is absent.
+setup_resolv_conf() {
+    resolv_conf_needs_setup || return 0
+    print_header "resolv.conf"
+    apply_resolv_conf || return 0
+}
+
 # The installer's framing over install/lib/regional-formats.sh (`dots update`'s is
 # reconcile_regional_formats in tools/sync-machine.sh). Not gated on the install
 # purpose: a headless box formats timestamps in logs and `ls -l` too, and the lib
@@ -2038,6 +2048,7 @@ main() {
     setup_clamav
     setup_biometric
     setup_encrypted_dns
+    setup_resolv_conf
     setup_regional_formats
     setup_zram_tuning
     setup_nvidia_vram_suspend

@@ -71,6 +71,13 @@ the single point of failure.
   the reload as having done nothing and sends you back to `restart`. Read the whole
   `Global` block.
 
+**Any NetworkManager DNS reload undoes the flag.** `nmcli general reload dns-rc`
+(and so an NM restart) re-pushes every link to resolved with `default-route` set
+again, and the dispatcher does not run, since no link came *up*. Lookups then go
+back to the DHCP resolver with nothing visibly wrong. Measured while adding
+`resolv-conf.sh`, which is why that lib reloads neither daemon. After either,
+re-run the dispatcher over the active links, or re-apply this lib.
+
 **`apply_encrypted_dns` re-runs the dispatcher over the active links itself**,
 because the script only fires on a link coming *up* — without that pass the machine
 it was just installed on keeps its old resolver until the next reconnect. It

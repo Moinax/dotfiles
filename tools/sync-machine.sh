@@ -28,6 +28,7 @@ GROUPS_DIR="$PACKAGES_DIR/groups"
 source "$DOTFILES_DIR/install/lib/common.sh"
 source "$DOTFILES_DIR/install/lib/detect.sh"
 source "$DOTFILES_DIR/install/lib/dns-encrypted.sh"
+source "$DOTFILES_DIR/install/lib/resolv-conf.sh"
 source "$DOTFILES_DIR/install/lib/local-packages.sh"
 source "$DOTFILES_DIR/install/lib/hyprlock-pam.sh"
 source "$DOTFILES_DIR/install/lib/login-wallpaper.sh"
@@ -722,6 +723,20 @@ reconcile_encrypted_dns() {
     apply_encrypted_dns || return 0
 }
 
+# /etc/resolv.conf as resolved's stub symlink — see install/lib/resolv-conf.sh,
+# which both this and `dots setup` call. Same machine-state trigger as
+# reconcile_encrypted_dns: a plain file left by NetworkManager.
+reconcile_resolv_conf() {
+    resolv_conf_needs_setup || return 0
+    if [ ! -t 0 ]; then
+        print_info "Not a terminal — skipping the resolv.conf link"
+        return 0
+    fi
+    print_header "resolv.conf"
+    print_info "/etc/resolv.conf is NetworkManager's file, not resolved's stub — Tailscale flags it (needs sudo)"
+    apply_resolv_conf || return 0
+}
+
 # ── Regional formats ────────────────────────────────────────────────────────
 
 # Belgian date, currency, measurement and paper formats on an English machine —
@@ -1258,6 +1273,7 @@ do_sync() {
     reconcile_login_wallpaper
     reconcile_hyprlock_pam
     reconcile_encrypted_dns
+    reconcile_resolv_conf
     reconcile_regional_formats
     reconcile_zram_tuning
     reconcile_nvidia_vram_suspend
