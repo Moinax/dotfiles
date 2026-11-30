@@ -82,6 +82,21 @@ screen is locked kills hyprlock and leaves Hyprland in lockdead mode. Recover by
 launching a new hyprlock from the user manager; `allow_session_lock_restore =
 true` lets it take over without bypassing authentication.
 
+## Schedule a frame after resume
+
+Since Hyprland 0.57 nothing schedules a frame when the seat comes back:
+aquamarine's `restoreAfterVT` re-commits the old buffer and emits nothing, and
+hyprlock waits on the frame callback of its pre-suspend commit, which only a
+render answers. The lock screen then looks frozen: no dots, no fingerprint
+message, and a fingerprint unlock leaves the lock frame up until the mouse moves.
+The tell in hyprland.log is `Restoring crtc` followed by no `Modesetting` until
+a libinput pointer-motion line.
+
+Keyboard input does not wake it, but a cursor move does: it schedules the frame
+directly. `repaint-after-resume.sh`, run from `after_sleep_cmd`, warps the cursor
+onto itself once logind reports the session active again. A frame scheduled
+while the session is still inactive is dropped, which is why it waits.
+
 ## Never restart systemd-logind on a live graphical session
 
 `reload` is what you want (`CanReload=yes`). logind hands out the DRM leases the
