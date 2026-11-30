@@ -42,8 +42,14 @@ Keep tool-specific rules in that tool's own configuration.
 
 ## Sudo
 
-- **Print every sudo command before running it**, in a fenced `bash` block, exactly as it will run. The ksshaskpass password dialog shows sudo's prompt, not the command. Print the command so the user can see what will run as root, even when tool approvals are disabled.
-- **One block per turn is enough.** List every sudo command the turn will run, then run them; do not interleave a block per call.
+- **Under T3 Code, the password comes from its secret card** (`request_secret`),
+  never `sudo -A`. Outside T3 Code, hand the commands to the user to run.
+- **Print every sudo command before running it**, in one fenced `bash` block per
+  turn, exactly as it will run, so the user sees what runs as root even when
+  approvals are off.
+- **Run a turn's sudo commands as one `sudo -S -p '' sh -c '…'` call.** The
+  secret file is single-use and sudo caches nothing across tool calls, so each
+  separate call costs another card.
 
 ## Shared skills
 
