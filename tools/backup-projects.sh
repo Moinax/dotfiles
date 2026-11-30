@@ -54,6 +54,8 @@ HOME_INCLUDES=(
     # dotfiles repo. Relative to ~ like the rest, so an XDG_DATA_HOME outside
     # ~ fails the existence check below and is skipped.
     "${FJ_KEYS#"$HOME"/}"
+    # The o27 agent's fj token, which socle's `just agent-login` keeps apart.
+    .local/share/forgejo-cli-agent
 )
 
 usage() {
