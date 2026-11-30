@@ -474,7 +474,7 @@ elif declined FORGEJO_TOKEN; then
 # yes to it.
 elif confirm "Set up the Forgejo token now? (needed only to post screenshots on a PR)"; then
   open_url "https://git.o27.io/user/settings/applications"
-  step "Generate a token named t3code-host."
+  step "Generate a token named t3code-host (delete an older t3code-host first)."
   # `repository` alone is not enough: the login is verified with `fj whoami`,
   # which reads the account, so it needs read:user too, and posting a
   # screenshot on a PR is an issue comment, not a repository write.
@@ -486,15 +486,19 @@ elif confirm "Set up the Forgejo token now? (needed only to post screenshots on 
     # argument — same rule as the Tailscale key above. Interpolated, it sat in
     # the desktop's `ssh` argv and the host's `bash -c` argv for the length of
     # the call, and a token containing a quote broke out of the quoting outright.
+    # add-token keeps a host's existing token, so a retry would never store the new one.
+    rsh "fj auth logout git.o27.io" >/dev/null 2>&1 || true
     printf %s "$FORGEJO_TOKEN" | rsh "fj auth add-token -H git.o27.io" >/dev/null || true
     # Verified by asking Forgejo, not by trusting the exit status: add-token
     # accepts any string, and the tea login this replaced once took three valid
     # tokens in a row without storing one — so the check is the same one the
     # skip test uses, which is the only claim that means anything.
-    if rsh "$FJ_LOGIN_OK" >/dev/null; then
+    # stderr is dropped because Forgejo's refusal quotes the token back in clear.
+    if rsh "$FJ_LOGIN_OK" >/dev/null 2>&1; then
       printf '  %s✓%s Forgejo login stored\n' "$GREEN" "$RESET"
     else
-      warn "Forgejo refused the login — the error above is the reason."
+      rsh "fj auth logout git.o27.io" >/dev/null 2>&1 || true
+      warn "Forgejo refused the token; it was removed from the host."
       warn "Most often the token is missing the read:user scope."
       SKIPPED+=("fj login on the host")
     fi
