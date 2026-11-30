@@ -40,7 +40,6 @@ descriptions:
   hunk: Review-first terminal diff viewer for agent changesets (npm hunkdiff)
   tuicr: Code review TUI with vim keybindings (local diffs + GitHub PRs)
   codiff: Desktop diff viewer with LLM walkthroughs (Electron, GitHub release)
-  tea: Command-line client for Gitea servers
   forgejo-cli: Forgejo CLI (`fj`) for repositories, issues, and pull requests
   docker: Container runtime engine
   docker-compose: Multi-container orchestration
@@ -292,7 +291,6 @@ packages:
     - github-cli
     - lazygit
     - tuicr
-    - tea
     - forgejo-cli
     
     # Containers

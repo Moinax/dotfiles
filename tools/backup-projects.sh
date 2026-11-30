@@ -44,14 +44,16 @@ INCLUDE_PATTERNS=(
 EXCLUDE_DIRS_RE='(^|/)(node_modules|\.venv|venv|\.git|dist|build|target|coverage|vendor|__pycache__|\.(next|nuxt|turbo|cache|pytest_cache|ruff_cache|yarn|pnpm-store|gradle|terraform))(/|$)'
 
 # Secret-bearing files outside ~/Projects, relative to $HOME.
+FJ_KEYS="${XDG_DATA_HOME:-$HOME/.local/share}/forgejo-cli/keys.json"
 HOME_INCLUDES=(
     .npmrc
     .ssh
     .config/gh
     .config/projects-backup
-    # tea (Gitea CLI) logins: API tokens, so they can't live in the public
-    # dotfiles repo. config.yml only — never the sibling config.yml.lock.
-    .config/tea/config.yml
+    # fj (forgejo-cli) logins: API tokens, so they can't live in the public
+    # dotfiles repo. Relative to ~ like the rest, so an XDG_DATA_HOME outside
+    # ~ fails the existence check below and is skipped.
+    "${FJ_KEYS#"$HOME"/}"
 )
 
 usage() {

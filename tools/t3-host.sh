@@ -452,7 +452,7 @@ cmd_fork() {
 STATE_PATHS=(
     .ssh/id_ed25519 .ssh/id_ed25519.pub
     .ssh/o27_socle_sops .ssh/o27_socle_sops.pub
-    .config/gh/hosts.yml .config/tea/config.yml
+    .config/gh/hosts.yml .local/share/forgejo-cli/keys.json
     .claude/.credentials.json .claude.json
     .codex/auth.json
     .t3/userdata/environment-id .t3/userdata/secrets
@@ -825,7 +825,7 @@ EOF
 }
 
 phase_tools() {
-    header "uv, sops, gh, tea"
+    header "uv, sops, gh, fj"
     have uv || curl -LsSf https://astral.sh/uv/install.sh | sh
     have uv && ok "uv present"
 
@@ -867,35 +867,31 @@ phase_tools() {
     fi
     have gh && ok "gh present"
 
-    # tea is Gitea's CLI and speaks Forgejo — it is how screenshots reach a PR
-    # on git.o27.io.
+    # fj (forgejo-cli) is how screenshots reach a PR on git.o27.io.
     #
-    # Resolved, not pinned, for the same reason as sops above and with the same
-    # symptom: a pinned 0.9.2 is a 2022 build (its bundled go-sdk is dated
-    # 2022-08) and `tea logins add` against a current Forgejo simply never
-    # stored a login — three valid tokens in a row went in and nothing came out.
-    # tea colours its own version number (`Version: \033[1m0.15.1\033[0m`), so a
-    # pattern anchored on a digit right after the label captures the escape and
-    # returns nothing — which made every comparison mismatch and re-downloaded
-    # tea on each setup. Take the first version-shaped number instead.
-    tea_version() { tea --version 2>/dev/null | tr -d '\033' | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1; }
-    local tea_want tea_have
-    tea_want=$(curl -fsSL 'https://gitea.com/api/v1/repos/gitea/tea/releases?limit=1' 2>/dev/null \
-               | jq -r '.[0].tag_name // empty' | sed 's/^v//')
-    tea_want="${tea_want:-0.15.1}"
-    tea_have=$(tea_version || true)
-    if [ "$tea_have" != "$tea_want" ]; then
+    # Resolved, not pinned, for the same reason as sops above: the pinned tea
+    # this replaced was a 2022 build whose `tea logins add` against a current
+    # Forgejo never stored a login, and said nothing about it. The release
+    # binary links glibc 2.39, which is what ubuntu-24-04 ships.
+    fj_version() { fj version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1; }
+    local fj_want fj_have fj_tmp
+    fj_want=$(curl -fsSL 'https://codeberg.org/api/v1/repos/forgejo-contrib/forgejo-cli/releases/latest' 2>/dev/null \
+              | jq -r '.tag_name // empty' | sed 's/^v//')
+    fj_want="${fj_want:-0.7.0}"
+    fj_have=$(fj_version || true)
+    if [ "$fj_have" != "$fj_want" ]; then
         mkdir -p "$HOME/.local/bin"
-        if curl -fsSL -o "$HOME/.local/bin/tea.new" \
-             "https://dl.gitea.com/tea/${tea_want}/tea-${tea_want}-linux-amd64"; then
-            chmod +x "$HOME/.local/bin/tea.new"
-            mv "$HOME/.local/bin/tea.new" "$HOME/.local/bin/tea"
+        fj_tmp=$(mktemp -d)
+        if curl -fsSL -o "$fj_tmp/fj.tar.gz" \
+             "https://codeberg.org/forgejo-contrib/forgejo-cli/releases/download/v${fj_want}/forgejo-cli-x86_64-linux.tar.gz" \
+           && tar -xzf "$fj_tmp/fj.tar.gz" -C "$fj_tmp" fj; then
+            install -m 755 "$fj_tmp/fj" "$HOME/.local/bin/fj"
         else
-            rm -f "$HOME/.local/bin/tea.new"
-            warn "Could not fetch tea $tea_want — keeping ${tea_have:-none}"
+            warn "Could not fetch fj $fj_want — keeping ${fj_have:-none}"
         fi
+        rm -rf "$fj_tmp"
     fi
-    have tea && ok "tea $(tea_version) present"
+    have fj && ok "fj $(fj_version) present"
 }
 
 phase_agents() {
@@ -1328,8 +1324,9 @@ cmd_report() {
     printf 'ram       %s\n' "$(free -h | awk '/^Mem:/ {print $2" total, "$7" available"}')"
     printf 'swap      %s\n' "$(free -h | awk '/^Swap:/ {print $2}')"
     printf 'disk      %s\n' "$(df -h / | awk 'NR==2 {print $4" free of "$2}')"
-    for t in node npm t3 claude codex docker nix just direnv uv sops gh tea tailscale; do
-        printf '%-9s %s\n' "$t" "$(command -v "$t" >/dev/null && "$t" --version 2>/dev/null | head -1 || echo 'MISSING')"
+    # fj rejects --version and only answers `fj version`.
+    for t in node npm t3 claude codex docker nix just direnv uv sops gh fj tailscale; do
+        printf '%-9s %s\n' "$t" "$(command -v "$t" >/dev/null && { "$t" --version 2>/dev/null || "$t" version 2>/dev/null; } | head -1 || echo 'MISSING')"
     done
     printf 'tailnet   %s\n' "$(tailscale ip -4 2>/dev/null || echo 'not joined')"
     printf 'linger    %s\n' "$(loginctl show-user "$USER" --property=Linger 2>/dev/null || echo '?')"

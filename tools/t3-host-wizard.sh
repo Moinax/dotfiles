@@ -439,8 +439,11 @@ fi
 
 # ── 5 ────────────────────────────────────────────────────────────────────────
 gh_settled()   { remote_done "gh auth status" || declined GH_TOKEN; }
-tea_settled()  { remote_done "tea logins list 2>/dev/null | grep -q t3code-host" || declined FORGEJO_TOKEN; }
-if gh_settled && tea_settled; then
+# `fj auth list` would answer yes for any token at all: add-token stores
+# whatever it is given, so only a call to Forgejo says the login works.
+FJ_LOGIN_OK="fj -H git.o27.io whoami"
+fj_settled()   { remote_done "$FJ_LOGIN_OK" || declined FORGEJO_TOKEN; }
+if gh_settled && fj_settled; then
   skip_line "Forge tokens — how screenshots reach a PR" "both settled (done or declined)"
 else
   stage "Forge tokens — how screenshots reach a PR"
@@ -461,8 +464,8 @@ else
   SKIPPED+=("gh auth login on the host")
 fi
 say ""
-if remote_done "tea logins list 2>/dev/null | grep -q t3code-host"; then
-  note "tea already has a t3code-host login."
+if remote_done "$FJ_LOGIN_OK"; then
+  note "fj is already logged in to git.o27.io."
 elif declined FORGEJO_TOKEN; then
   note "Forgejo token declined previously — FORCE_ALL=1 reopens it."
 # The confirm comes BEFORE open_url, which is the whole point: asked the other
@@ -472,41 +475,35 @@ elif declined FORGEJO_TOKEN; then
 elif confirm "Set up the Forgejo token now? (needed only to post screenshots on a PR)"; then
   open_url "https://git.o27.io/user/settings/applications"
   step "Generate a token named t3code-host."
-  # `repository` alone is not enough: tea identifies the account before it can
-  # store a login, so it needs read:user too, and posting a screenshot on a PR
-  # is an issue comment, not a repository write.
+  # `repository` alone is not enough: the login is verified with `fj whoami`,
+  # which reads the account, so it needs read:user too, and posting a
+  # screenshot on a PR is an issue comment, not a repository write.
   step "Scopes: read:user, write:repository, write:issue."
   step "Copy it — Forgejo shows it once."
   ask_secret FORGEJO_TOKEN "Paste the token (Enter to abandon this stage):"
   if [[ -n "${FORGEJO_TOKEN:-}" ]]; then
-    # `--token` rather than the prompt: `tea logins add` with some flags but no
-    # --token has its own idea of what to still ask for, and a half-filled
-    # interactive form over ssh -t is how this stage gets abandoned.
-    #
-    # But the value travels on stdin, not inside the command string — same rule
-    # as the Tailscale key above. Interpolated, it sat in the desktop's `ssh`
-    # argv and the host's `bash -c` argv for the length of the call, and a token
-    # containing a quote broke out of the quoting outright.
-    printf '%s\n' "$FORGEJO_TOKEN" \
-      | rsh "read -r _tok && tea logins add --name t3code-host --url https://git.o27.io --token \"\$_tok\"" \
-      || true
-    # Verified by asking what actually landed, not by trusting the exit status.
-    # Three valid tokens in a row were entered here and nothing was ever stored,
-    # and the stage reported no failure worth noticing — so the check now is the
-    # same one the skip test uses, which is the only claim that means anything.
-    if rsh "tea logins list 2>/dev/null | grep -q t3code-host"; then
+    # The value travels on stdin, which `fj auth add-token` reads when given no
+    # argument — same rule as the Tailscale key above. Interpolated, it sat in
+    # the desktop's `ssh` argv and the host's `bash -c` argv for the length of
+    # the call, and a token containing a quote broke out of the quoting outright.
+    printf %s "$FORGEJO_TOKEN" | rsh "fj auth add-token -H git.o27.io" >/dev/null || true
+    # Verified by asking Forgejo, not by trusting the exit status: add-token
+    # accepts any string, and the tea login this replaced once took three valid
+    # tokens in a row without storing one — so the check is the same one the
+    # skip test uses, which is the only claim that means anything.
+    if rsh "$FJ_LOGIN_OK" >/dev/null; then
       printf '  %s✓%s Forgejo login stored\n' "$GREEN" "$RESET"
     else
-      warn "tea did not store the login — the errors above are the reason."
+      warn "Forgejo refused the login — the error above is the reason."
       warn "Most often the token is missing the read:user scope."
-      SKIPPED+=("tea login on the host")
+      SKIPPED+=("fj login on the host")
     fi
   else
-    SKIPPED+=("tea login on the host (screenshots cannot reach a Forgejo PR)")
+    SKIPPED+=("fj login on the host (screenshots cannot reach a Forgejo PR)")
   fi
 else
   record_decline FORGEJO_TOKEN
-  SKIPPED+=("tea login on the host (screenshots cannot reach a Forgejo PR)")
+  SKIPPED+=("fj login on the host (screenshots cannot reach a Forgejo PR)")
 fi
 fi
 
@@ -652,7 +649,7 @@ else
         # to a port your desktop browser cannot reach.
         rsht "cd $MCP_DIR && claude mcp login $_s --no-browser" || true
         # Verified by asking the server, not by trusting the exit status — the
-        # lesson the tea stage paid for.
+        # lesson the Forgejo token stage paid for.
         if mcp_connected "$_s"; then
           printf '  %s✓%s %s connected\n' "$GREEN" "$RESET" "$_s"
         else
