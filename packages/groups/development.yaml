@@ -17,6 +17,7 @@ dotfiles:
   - dot_gitconfig
   - dot_config/nix
   - dot_kube
+  - dot_aws
 
 # Services to enable
 services:
@@ -57,6 +58,9 @@ descriptions:
   kubectl: Kubernetes CLI
   kubectx: Context and namespace switchers (kubectx, kubens)
   kubelogin-bin: kubectl oidc-login plugin — Authentik login for the O27 cluster (AUR)
+  aws-cli-v2: AWS CLI v2 — SSO login to mbrella's AWS accounts (profiles in ~/.aws/config)
+  aws-session-manager-plugin: SSM plugin for `aws ssm start-session` — the bastion tunnel to mbrella's databases (AUR)
+  postgresql-libs: PostgreSQL client tools (psql, pg_dump) without the server
   doctl: DigitalOcean CLI — drives the droplet provisioners (`dots t3-host`, apps host)
   worktrunk-bin: Git worktree manager for AI workflows (AUR)
   claude-code: AI-powered coding assistant CLI
@@ -319,6 +323,13 @@ packages:
     - kubectl
     - kubectx  # ships kubens too
     - kubelogin-bin  # AUR; kubectl oidc-login plugin (int128), prebuilt
+
+    # AWS — mbrella staging/prod databases and logs. SSO profiles live in
+    # home/dot_aws/config; the bastion tunnel goes through `aws ssm
+    # start-session`, which needs the session-manager plugin.
+    - aws-cli-v2
+    - aws-session-manager-plugin  # AUR
+    - postgresql-libs  # ships psql and pg_dump; `postgresql` is the server on top
 
     # Task runner
     - just

@@ -1,0 +1,50 @@
+# mbrella AWS accounts, one SSO session shared by every profile.
+# Account IDs and role names only; SSO tokens are cached in ~/.aws/sso/cache,
+# which chezmoi never manages.
+#
+# chezmoi owns this file: add profiles here, not with `aws configure`, which
+# writes to ~/.aws/config and is reverted by the next apply.
+#
+# Login, once per token lifetime:  aws sso login --sso-session mbrella
+[default]
+output = json
+region = eu-west-1
+
+# SSO Session (shared by all profiles)
+[sso-session mbrella]
+sso_region = eu-west-1
+sso_registration_scopes = sso:account:access
+sso_start_url = https://mbrella.awsapps.com/start
+
+# Platform account (required for bastion/SSM access)
+[profile mbrella-platform]
+sso_account_id = 440744232408
+sso_role_name = DevAccess
+sso_session = mbrella
+region = eu-west-1
+
+# Mbrella accounts
+[profile mbrella]
+sso_account_id = 912550657891
+sso_role_name = DevAccess
+sso_session = mbrella
+region = eu-west-1
+
+[profile mbrella-dev]
+sso_account_id = 178350490870
+sso_role_name = DevAccess
+sso_session = mbrella
+region = eu-west-1
+
+# TCO accounts
+[profile tco]
+sso_account_id = 339712694207
+sso_role_name = DevAccess
+sso_session = mbrella
+region = eu-west-1
+
+[profile tco-dev]
+sso_account_id = 637423581997
+sso_role_name = DevAccess
+sso_session = mbrella
+region = eu-west-1

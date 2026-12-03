@@ -99,6 +99,8 @@ LICENSE
 .config/direnv/**
 .kube
 .kube/**
+.aws
+.aws/**
 .claude
 .claude/**
 .claude-moinax
